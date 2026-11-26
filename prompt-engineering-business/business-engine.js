@@ -1,0 +1,14 @@
+const Business={
+ finite(...ns){if(!ns.every(n=>Number.isFinite(n)&&n>=0))throw Error('נדרשים מספרים סופיים ולא שליליים');},
+ pricing(price,cost,discount=0){this.finite(price,cost,discount);if(discount>100)throw Error('הנחה בין 0 ל־100 אחוז');const net=price*(1-discount/100),contribution=net-cost;return {net,contribution,margin:net>0?100*contribution/net:null,markup:cost>0?100*contribution/cost:null}},
+ breakeven(fixed,price,cost){this.finite(fixed,price,cost);let contribution=price-cost;if(fixed===0)return {contribution,possible:true,units:0,exact:0};return {contribution,possible:contribution>0,units:contribution>0?Math.ceil(fixed/contribution):null,exact:contribution>0?fixed/contribution:null}},
+ campaign(spend,sales,revenue){this.finite(spend,sales,revenue);if(!Number.isInteger(sales))throw Error('מספר רכישות צריך להיות שלם');return {cpa:sales>0?spend/sales:null,roas:spend>0?revenue/spend:null}},
+ funnel(impressions,clicks,leads,sales){this.finite(impressions,clicks,leads,sales);if(![impressions,clicks,leads,sales].every(Number.isInteger)||clicks>impressions||leads>clicks||sales>leads)throw Error('ספירות שלמות בסדר: חשיפות ≥ הקלקות ≥ פניות ≥ רכישות');return {ctr:impressions?100*clicks/impressions:null,leadRate:clicks?100*leads/clicks:null,saleRate:leads?100*sales/leads:null,totalRate:impressions?100*sales/impressions:null}},
+ inventory(opening,received,sold,daily,days,safety){this.finite(opening,received,sold,daily,days,safety);if(![opening,received,sold,safety].every(Number.isInteger))throw Error('כמויות מלאי שלמות בלבד');if(sold>opening+received)throw Error('אין למכור יותר מן המלאי הזמין במודל');let end=opening+received-sold,point=daily*days+safety;return {end,point,reorder:end<=point}},
+ cash(opening,incoming,outgoing){this.finite(opening,incoming,outgoing);return {closing:opening+incoming-outgoing,net:incoming-outgoing}},
+ capacity(hours,minutes,demand){this.finite(hours,minutes,demand);if(minutes<=0||!Number.isInteger(demand))throw Error('משך חיובי וביקוש שלם נדרשים');let slots=Math.floor(hours*60/minutes);return {slots,gap:Math.max(0,demand-slots),utilization:slots?100*demand/slots:null}},
+ ab(nA,kA,nB,kB){this.finite(nA,kA,nB,kB);if(![nA,kA,nB,kB].every(Number.isInteger)||kA>nA||kB>nB)throw Error('מספרי חשיפות/המרות שלמים והתאמה בין מונה למכנה');let a=nA?kA/nA*100:null,b=nB?kB/nB*100:null;return {a,b,points:a!==null&&b!==null?b-a:null,relative:a!==null&&a>0&&b!==null?(b-a)/a*100:null}},
+ allocate(total,amounts){this.finite(total,...amounts);const sum=amounts.reduce((a,b)=>a+b,0);return {sum,remaining:total-sum,valid:sum<=total}}
+};
+for(const name of Object.keys(Business).filter(n=>n!=='finite')){const fn=Business[name];Business[name]=function(...args){const result=fn.apply(this,args);if(Object.values(result).some(x=>typeof x==='number'&&!Number.isFinite(x)))throw Error('התוצאה חורגת מטווח החישוב. הקטינו את הערכים.');return result}}
+if(typeof module!=='undefined')module.exports=Business;
